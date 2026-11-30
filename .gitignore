@@ -36,3 +36,8 @@ Thumbs.db
 
 # Local observability output (metadata remains access-controlled)
 data/observability/
+
+# Local backups
+.backups/
+**/.backups/
+*.bak*

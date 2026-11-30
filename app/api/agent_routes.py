@@ -10,6 +10,7 @@ from app.agentic.planner import RuleBasedPlanner
 from app.agentic.service import AgentService
 from app.api.agent_schemas import AgentRequest, AgentResponse
 from app.api.routes import get_rag_pipeline
+from app.api.security import verify_api_access
 from app.core.config import Settings, get_settings
 from app.memory.long_term import LongTermMemoryStore
 from app.memory.semantic import SemanticMemory
@@ -81,6 +82,7 @@ def get_agent_service(
     "/agent",
     response_model=AgentResponse,
     status_code=status.HTTP_200_OK,
+    dependencies=[Depends(verify_api_access)],
     summary="Execute KnowledgeFlow Agent",
     description=(
         "Execute one agentic turn with planning, tools, memory, "

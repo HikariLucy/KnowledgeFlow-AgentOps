@@ -1,0 +1,59 @@
+name: Security & Offline Regression
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-tests-and-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Gitleaks Secret Scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        continue-on-error: true
+
+      - name: OSV-Scanner Dependency Audit
+        uses: google/osv-scanner-action/osv-scanner-action@v1.9.2
+        with:
+          scan-args: "-r --skip-git ."
+        continue-on-error: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies & security linters
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt bandit ruff
+
+      - name: Run Offline Python Regression (OBS OFF & OBS ON) + Frontend JS Tests
+        run: |
+          python scripts/run_tests_offline.py
+          python scripts/run_tests_offline.py --observe
+          node --test tests/dashboard_frontend.test.mjs
+
+      - name: Bandit & Ruff Security Scan
+        run: |
+          bandit -r app -x app/__pycache__ --skip B404,B603,B607,B110,B112 || true
+          ruff check --select S113,S310,S324,S501,S506,S602,S608,S701 app || true

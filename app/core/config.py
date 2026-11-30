@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     obs_quality_dir: str = "evaluation/agentops/results"
     obs_live_benchmark_enabled: bool = False
 
+    # Optional API endpoint protection for /api/query and /api/agent
+    api_auth_key: SecretStr | None = None
+    api_rate_limit_per_minute: int = Field(default=120, ge=0, le=10000)
+
     # LLM Provider (Google Gemini)
     gemini_api_key: Optional[str] = None
     gemini_router_model: str = "gemini-3.5-flash-lite"
@@ -68,6 +72,14 @@ class Settings(BaseSettings):
             raise ValueError("OBS_READ_KEY must contain at least 32 bytes")
         if self.obs_session_key is not None and len(self.obs_session_key.get_secret_value().encode()) < 32:
             raise ValueError("OBS_SESSION_KEY must contain at least 32 bytes")
+        if self.api_auth_key is not None:
+            api_key_val = self.api_auth_key.get_secret_value()
+            if len(api_key_val.encode("utf-8")) < 32:
+                raise ValueError("API_AUTH_KEY must contain at least 32 bytes")
+            if self.obs_read_key is not None and api_key_val == self.obs_read_key.get_secret_value():
+                raise ValueError("API_AUTH_KEY must differ from OBS_READ_KEY")
+            if self.obs_dashboard_password is not None and api_key_val == self.obs_dashboard_password.get_secret_value():
+                raise ValueError("API_AUTH_KEY must differ from OBS_DASHBOARD_PASSWORD")
         if self.chunk_size <= 0:
             raise ValueError(f"chunk_size must be positive, got {self.chunk_size}")
         if self.chunk_overlap < 0:
