@@ -20,4 +20,4 @@ crewai[google-genai]==1.15.22
 
 # Testing & Quality
 pytest>=8.0.0
-httpx>=0.28.1
+httpx>=0.29.0
