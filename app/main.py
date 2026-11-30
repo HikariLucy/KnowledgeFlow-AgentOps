@@ -6,6 +6,7 @@ import asyncio
 import sqlite3
 
 from starlette.concurrency import run_in_threadpool
+from starlette.middleware.base import BaseHTTPMiddleware
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -79,9 +80,34 @@ app = FastAPI(
     version="0.1.0",
 )
 
+_HTML_CSP = (
+    "default-src 'self'; script-src 'self'; "
+    "style-src 'self' https://fonts.googleapis.com; "
+    "font-src 'self' https://fonts.gstatic.com; "
+    "img-src 'self' data:; connect-src 'self'; "
+    "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+)
+
+
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    """Apply baseline HTTP security headers without relaxing stricter per-route CSP."""
+
+    async def dispatch(self, request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        content_type = (response.headers.get("content-type") or "").lower()
+        if content_type.startswith("text/html"):
+            response.headers.setdefault("Content-Security-Policy", _HTML_CSP)
+        return response
+
+
 app.state.observability_settings = settings
 app.state.observability_store = None
 app.add_middleware(ObservabilityMiddleware)
+app.add_middleware(SecurityHeadersMiddleware)
 
 # Static files directory
 UI_STATIC_DIR = Path(__file__).resolve().parent / "ui" / "static"

@@ -1,5 +1,6 @@
 """SQLite database management for KnowledgeFlow Agent."""
 
+import os
 import sqlite3
 from pathlib import Path
 
@@ -12,11 +13,20 @@ class SQLiteDatabase:
 
     def connect(self) -> sqlite3.Connection:
         """Open a configured SQLite connection."""
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        if str(self.path) != ":memory:":
+            self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            if not self.path.exists():
+                fd = os.open(self.path, os.O_CREAT | os.O_WRONLY, 0o600)
+                os.close(fd)
+            try:
+                os.chmod(self.path, 0o600)
+            except OSError:
+                pass
 
         connection = sqlite3.connect(self.path)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("PRAGMA secure_delete = ON")
 
         return connection
 

@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.observability.telemetry import safe_log
 from app.core.config import Settings, get_settings
+from app.api.security import verify_api_access
 from app.rag.embeddings import GeminiEmbeddings
 from app.rag.generator import GeminiRAGGenerator
 from app.rag.pipeline import RAGPipeline
@@ -75,6 +76,7 @@ def get_rag_pipeline(
     "/query",
     response_model=QueryResponse,
     status_code=status.HTTP_200_OK,
+    dependencies=[Depends(verify_api_access)],
     summary="Query KnowledgeFlow RAG System",
     description="Submit a question to the RAG pipeline for source routing, semantic retrieval, and grounded generation.",
 )
