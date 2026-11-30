@@ -6,7 +6,7 @@ pydantic-settings>=2.2.0
 python-dotenv>=1.2.2
 
 # Document Processing & RAG Foundations
-langchain-core>=0.2.0
+langchain-core>=1.8.5
 langchain-text-splitters>=0.2.0
 pypdf>=5.0.0
 faiss-cpu>=1.14.0
